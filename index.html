@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>化学 分子結合 種類 フラッシュカード</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+  body { font-family: 'Noto Sans JP', sans-serif; }
+  .card-scene { perspective: 1200px; }
+  .card-inner { position: relative; width: 100%; height: 340px; transition: transform 0.65s cubic-bezier(0.4,0.2,0.2,1); transform-style: preserve-3d; }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; }
+  .card-back { transform: rotateY(180deg); }
+  .strength-bar { height: 8px; border-radius: 4px; }
+</style>
+</head>
+<body class="bg-cyan-50 min-h-screen">
+<header class="bg-cyan-700 text-white py-5 px-4 shadow-lg">
+  <div class="max-w-lg mx-auto">
+    <h1 class="text-2xl font-bold">⚗️ 化学結合 フラッシュカード</h1>
+    <p class="text-cyan-200 text-sm mt-1">6種の分子結合を完全マスター</p>
+  </div>
+</header>
+
+<main class="max-w-lg mx-auto px-4 py-6">
+  <!-- スコア -->
+  <div class="flex justify-center gap-4 mb-5">
+    <div class="bg-green-100 text-green-800 px-4 py-2 rounded-xl text-center min-w-16">
+      <div class="text-2xl font-bold" id="correct-count">0</div>
+      <div class="text-xs">正解</div>
+    </div>
+    <div class="bg-red-100 text-red-800 px-4 py-2 rounded-xl text-center min-w-16">
+      <div class="text-2xl font-bold" id="incorrect-count">0</div>
+      <div class="text-xs">不正解</div>
+    </div>
+    <div class="bg-cyan-100 text-cyan-800 px-4 py-2 rounded-xl text-center min-w-16">
+      <div class="text-2xl font-bold" id="progress-count">1/8</div>
+      <div class="text-xs">進捗</div>
+    </div>
+    <div class="bg-yellow-100 text-yellow-800 px-4 py-2 rounded-xl text-center min-w-16">
+      <div class="text-2xl font-bold" id="accuracy-count">—</div>
+      <div class="text-xs">正解率</div>
+    </div>
+  </div>
+
+  <!-- カード -->
+  <div class="card-scene mb-4 cursor-pointer" role="button" aria-label="カードを裏返す" tabindex="0" onclick="flipCard()" onkeydown="if(event.key==='Enter'||event.key===' ')flipCard()">
+    <div class="card-inner" id="card-inner">
+      <div class="card-face shadow-xl" id="card-front">
+        <div class="text-xs uppercase tracking-widest text-white text-opacity-70 mb-4" id="front-label">結合の種類</div>
+        <div class="text-4xl mb-2" id="front-emoji">🔗</div>
+        <div class="text-3xl font-bold text-white text-center" id="front-name">共有結合</div>
+        <div class="text-white text-opacity-80 text-sm mt-2 text-center" id="front-sub">（極性）</div>
+        <div class="mt-8 text-white text-opacity-60 text-sm">タップして詳細を見る ↓</div>
+      </div>
+      <div class="card-face card-back bg-white shadow-xl text-left overflow-y-auto">
+        <div class="w-full space-y-3">
+          <div class="bg-gray-50 rounded-lg p-3">
+            <div class="text-xs text-gray-500 font-bold uppercase tracking-wide">定義</div>
+            <p class="text-sm text-gray-800 mt-1" id="back-def"></p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-red-50 rounded-lg p-3">
+              <div class="text-xs text-red-600 font-bold">結合エネルギー</div>
+              <p class="text-sm font-bold text-red-800 mt-1" id="back-strength"></p>
+            </div>
+            <div class="bg-blue-50 rounded-lg p-3">
+              <div class="text-xs text-blue-600 font-bold">結合の強さ</div>
+              <div class="mt-2 bg-gray-200 rounded-full h-2">
+                <div class="strength-bar bg-blue-500 h-2" id="strength-bar" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="bg-green-50 rounded-lg p-3">
+            <div class="text-xs text-green-600 font-bold">例（分子・物質）</div>
+            <p class="text-sm text-gray-800 mt-1" id="back-examples"></p>
+          </div>
+          <div class="bg-yellow-50 rounded-lg p-3">
+            <div class="text-xs text-yellow-600 font-bold">特徴・性質</div>
+            <p class="text-sm text-gray-800 mt-1" id="back-characteristics"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 回答ボタン -->
+  <div class="flex gap-3 mb-4" id="answer-btns" style="display:none!important">
+    <button onclick="answer(false)" class="flex-1 bg-red-100 text-red-700 py-3 rounded-xl font-bold hover:bg-red-200 transition">✗ 不正解</button>
+    <button onclick="answer(true)" class="flex-1 bg-green-100 text-green-700 py-3 rounded-xl font-bold hover:bg-green-200 transition">✓ 正解</button>
+  </div>
+
+  <div class="flex gap-3 mb-3">
+    <button onclick="prevCard()" class="flex-1 bg-white border border-gray-200 text-gray-600 py-3 rounded-xl hover:bg-gray-50 transition">← 前へ</button>
+    <button onclick="shuffleCards()" class="flex-1 bg-cyan-600 text-white py-3 rounded-xl hover:bg-cyan-700 transition font-bold">🔀 シャッフル</button>
+    <button onclick="nextCard()" class="flex-1 bg-white border border-gray-200 text-gray-600 py-3 rounded-xl hover:bg-gray-50 transition">次へ →</button>
+  </div>
+  <button onclick="resetScore()" class="w-full bg-white border border-gray-200 text-gray-500 py-2 rounded-xl text-sm hover:bg-gray-50 transition">スコアリセット</button>
+
+  <!-- 結合一覧 -->
+  <div class="mt-5 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-cyan-700 text-white px-4 py-2 font-bold text-sm">全結合種一覧</div>
+    <div class="p-3 space-y-1" id="bond-list"></div>
+  </div>
+</main>
+
+<script>
+const STORAGE_KEY = 'chemistry-molecular-bond-type-flashcard';
+
+const bonds = [
+  {
+    name: '共有結合', sub: '（極性）', emoji: '🔵',
+    bgColor: 'bg-blue-600',
+    def: '電気陰性度の異なる原子間で電子対を共有する結合。電子密度に偏りが生じる。',
+    strength: '200〜1000 kJ/mol',
+    strengthPct: 80,
+    examples: 'H₂O（水）、HCl（塩化水素）、NH₃（アンモニア）、HF（フッ化水素）',
+    characteristics: '電気双極子モーメントを持つ。分子全体の極性は分子形状によって決まる。水素結合を形成しやすい。',
+  },
+  {
+    name: '共有結合', sub: '（無極性）', emoji: '⚪',
+    bgColor: 'bg-gray-600',
+    def: '同種原子間または電気陰性度が等しい原子間で電子対を共有する結合。電子密度が均等。',
+    strength: '150〜500 kJ/mol',
+    strengthPct: 65,
+    examples: 'H₂（水素）、O₂（酸素）、N₂（窒素）、Cl₂（塩素）、CH₄（メタン）',
+    characteristics: '双極子モーメントなし。ファンデルワールス力のみ働く。一般的に沸点・融点が低い。',
+  },
+  {
+    name: 'イオン結合', sub: '', emoji: '⚡',
+    bgColor: 'bg-yellow-600',
+    def: '陽イオンと陰イオン間の静電的引力（クーロン力）による結合。電子の授受が起きる。',
+    strength: '600〜3500 kJ/mol',
+    strengthPct: 90,
+    examples: 'NaCl（食塩）、CaCO₃（炭酸カルシウム）、MgO（酸化マグネシウム）',
+    characteristics: '非常に強い。高融点・高沸点。固体では電気を通さないが、水溶液・融解状態では導電性あり。',
+  },
+  {
+    name: '水素結合', sub: '', emoji: '💧',
+    bgColor: 'bg-cyan-600',
+    def: 'N、O、F原子に結合したH原子と、別の分子のN/O/Fの孤立電子対との間の静電的引力。',
+    strength: '4〜50 kJ/mol',
+    strengthPct: 25,
+    examples: 'H₂O（水分子間）、DNA塩基対、タンパク質の二次構造、HF・NH₃',
+    characteristics: '共有結合より弱いが分子間力としては強い。水の異常な高沸点・密度異常の原因。生体分子の構造を支える。',
+  },
+  {
+    name: '金属結合', sub: '', emoji: '🔩',
+    bgColor: 'bg-orange-600',
+    def: '金属原子から放出された自由電子が金属陽イオン間を動き回ることで生じる結合。',
+    strength: '75〜850 kJ/mol',
+    strengthPct: 60,
+    examples: 'Fe（鉄）、Cu（銅）、Al（アルミニウム）、Au（金）、Na（ナトリウム）',
+    characteristics: '高い電気・熱伝導性（自由電子の移動）。展性・延性（変形可能）。光沢あり。融点は金属により大きく異なる。',
+  },
+  {
+    name: 'ファンデルワールス力', sub: '', emoji: '🌫️',
+    bgColor: 'bg-purple-600',
+    def: '一時的な双極子の誘導によって生じる弱い分子間引力。分散力・双極子間力・誘起双極子力を含む。',
+    strength: '0.1〜10 kJ/mol',
+    strengthPct: 5,
+    examples: 'He、Ne、Ar（希ガス）、無極性分子（CH₄、C₂H₆）間に普遍的に存在',
+    characteristics: '全分子間に存在する最弱の分子間力。分子量が大きいほど強くなる（分散力増大）。沸点・融点に影響。',
+  },
+  {
+    name: '配位結合', sub: '（配位共有結合）', emoji: '→',
+    bgColor: 'bg-green-700',
+    def: '一方の原子（ルイス塩基）が孤立電子対を提供し、他方（ルイス酸）と共有する結合。電子の出所が一方のみ。',
+    strength: '200〜1000 kJ/mol（共有結合と同等）',
+    strengthPct: 80,
+    examples: 'NH₄⁺（アンモニウムイオン）、[Cu(NH₃)₄]²⁺（錯体）、BF₄⁻、H₃O⁺',
+    characteristics: '形成後は通常の共有結合と区別不能。錯イオン・錯体の形成に重要。ルイス酸塩基反応で生成。',
+  },
+  {
+    name: '二重結合・三重結合', sub: '（多重共有結合）', emoji: '🔗🔗',
+    bgColor: 'bg-teal-700',
+    def: 'σ結合（ヘッドオン重なり）に加えπ結合（サイドオン重なり）を含む多重共有結合。',
+    strength: 'C=C: ~614, C≡C: ~839 kJ/mol（C-C ~347に比べ強い）',
+    strengthPct: 85,
+    examples: 'C₂H₄（エチレン・二重結合）、C₂H₂（アセチレン・三重結合）、O₂、CO₂',
+    characteristics: '結合次数が高いほど強く短い。π結合の電子は反応性が高い（付加反応・求電子反応の起点）。',
+  },
+];
+
+let order = [...Array(bonds.length).keys()];
+let currentIndex = 0;
+let isFlipped = false;
+let correct = 0, incorrect = 0;
+
+function loadScore() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) { const d = JSON.parse(saved); correct = d.correct||0; incorrect = d.incorrect||0; }
+  updateDisplay();
+}
+function saveScore() { localStorage.setItem(STORAGE_KEY, JSON.stringify({correct, incorrect})); }
+function updateDisplay() {
+  document.getElementById('correct-count').textContent = correct;
+  document.getElementById('incorrect-count').textContent = incorrect;
+  document.getElementById('progress-count').textContent = `${currentIndex+1}/${bonds.length}`;
+  const total = correct + incorrect;
+  document.getElementById('accuracy-count').textContent = total ? Math.round(correct/total*100)+'%' : '—';
+}
+
+function renderCard() {
+  const b = bonds[order[currentIndex]];
+  const front = document.getElementById('card-front');
+  front.className = `card-face shadow-xl ${b.bgColor} text-white`;
+  document.getElementById('front-label').textContent = '結合の種類';
+  document.getElementById('front-emoji').textContent = b.emoji;
+  document.getElementById('front-name').textContent = b.name;
+  document.getElementById('front-sub').textContent = b.sub;
+  document.getElementById('back-def').textContent = b.def;
+  document.getElementById('back-strength').textContent = b.strength;
+  document.getElementById('strength-bar').style.width = b.strengthPct + '%';
+  document.getElementById('back-examples').textContent = b.examples;
+  document.getElementById('back-characteristics').textContent = b.characteristics;
+  updateDisplay();
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('card-inner').classList.toggle('flipped', isFlipped);
+  document.getElementById('answer-btns').style.display = isFlipped ? 'flex' : 'none';
+}
+function answer(ok) {
+  if (ok) correct++; else incorrect++;
+  saveScore(); nextCard();
+}
+function nextCard() {
+  currentIndex = (currentIndex+1) % bonds.length;
+  isFlipped = false;
+  document.getElementById('card-inner').classList.remove('flipped');
+  document.getElementById('answer-btns').style.display = 'none';
+  renderCard();
+}
+function prevCard() {
+  currentIndex = (currentIndex-1+bonds.length) % bonds.length;
+  isFlipped = false;
+  document.getElementById('card-inner').classList.remove('flipped');
+  document.getElementById('answer-btns').style.display = 'none';
+  renderCard();
+}
+function shuffleCards() {
+  for (let i=order.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
+  currentIndex = 0; isFlipped = false;
+  document.getElementById('card-inner').classList.remove('flipped');
+  document.getElementById('answer-btns').style.display = 'none';
+  renderCard();
+}
+function resetScore() { correct = 0; incorrect = 0; saveScore(); updateDisplay(); }
+
+// Bond list
+const bondList = document.getElementById('bond-list');
+bonds.forEach((b, i) => {
+  bondList.innerHTML += `
+    <div class="flex items-center gap-3 py-1 px-2 rounded-lg hover:bg-gray-50 text-sm">
+      <span class="text-lg">${b.emoji}</span>
+      <span class="font-bold text-gray-700">${b.name}</span>
+      <span class="text-gray-400 text-xs">${b.sub}</span>
+      <span class="ml-auto text-xs text-gray-400">${b.strength.split('(')[0]}</span>
+    </div>
+  `;
+});
+
+loadScore();
+renderCard();
+</script>
+</body>
+</html>
